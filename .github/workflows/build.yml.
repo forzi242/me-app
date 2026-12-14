@@ -1,0 +1,845 @@
+name: Build Me APK
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+      - name: Generate project
+        run: |
+          mkdir -p app/src/main/kotlin/com/me/study app/src/main/res/layout app/src/main/res/xml app/src/main/res/drawable app/src/main/res/mipmap-anydpi app/src/main/assets
+          cat > settings.gradle.kts <<'EOF'
+          pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
+          dependencyResolutionManagement { repositories { google(); mavenCentral() } }
+          rootProject.name = "Me"
+          include(":app")
+          EOF
+          cat > build.gradle.kts <<'EOF'
+          plugins {
+              id("com.android.application") version "8.7.3" apply false
+              id("org.jetbrains.kotlin.android") version "2.0.21" apply false
+          }
+          EOF
+          cat > gradle.properties <<'EOF'
+          org.gradle.jvmargs=-Xmx2g -Dfile.encoding=UTF-8
+          android.useAndroidX=false
+          EOF
+          cat > app/build.gradle.kts <<'EOF'
+          plugins {
+              id("com.android.application")
+              id("org.jetbrains.kotlin.android")
+          }
+          android {
+              namespace = "com.me.study"
+              compileSdk = 35
+              defaultConfig {
+                  applicationId = "com.me.study"
+                  minSdk = 31
+                  targetSdk = 35
+                  versionCode = 1
+                  versionName = "1.0"
+              }
+              compileOptions {
+                  sourceCompatibility = JavaVersion.VERSION_17
+                  targetCompatibility = JavaVersion.VERSION_17
+              }
+              kotlinOptions { jvmTarget = "17" }
+          }
+          EOF
+          cat > app/src/main/AndroidManifest.xml <<'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+              <application
+                  android:allowBackup="true"
+                  android:label="Me"
+                  android:icon="@mipmap/ic_launcher"
+                  android:theme="@android:style/Theme.DeviceDefault.DayNight">
+                  <activity android:name=".MainActivity" android:exported="true">
+                      <intent-filter>
+                          <action android:name="android.intent.action.MAIN" />
+                          <category android:name="android.intent.category.LAUNCHER" />
+                      </intent-filter>
+                  </activity>
+                  <receiver android:name=".LessonWidget" android:exported="true">
+                      <intent-filter>
+                          <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                      </intent-filter>
+                      <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_info" />
+                  </receiver>
+              </application>
+          </manifest>
+          EOF
+          cat > app/src/main/res/xml/widget_info.xml <<'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+              android:minWidth="250dp"
+              android:minHeight="110dp"
+              android:targetCellWidth="4"
+              android:targetCellHeight="2"
+              android:minResizeWidth="110dp"
+              android:minResizeHeight="110dp"
+              android:resizeMode="horizontal|vertical"
+              android:updatePeriodMillis="1800000"
+              android:initialLayout="@layout/widget_large"
+              android:previewLayout="@layout/widget_large"
+              android:widgetCategory="home_screen" />
+          EOF
+          cat > app/src/main/res/drawable/bg_fill.xml <<'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+              <solid android:color="#FFFFFFFF" />
+              <corners android:radius="28dp" />
+          </shape>
+          EOF
+          cat > app/src/main/res/drawable/bg_stroke.xml <<'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+              <solid android:color="#00000000" />
+              <stroke android:width="1dp" android:color="#4DFFFFFF" />
+              <corners android:radius="28dp" />
+          </shape>
+          EOF
+          cat > app/src/main/res/drawable/card_fill.xml <<'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+              <solid android:color="#FFFFFFFF" />
+              <corners android:radius="18dp" />
+          </shape>
+          EOF
+          cat > app/src/main/res/drawable/ic_bg.xml <<'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+              <gradient android:startColor="#8B7FE8" android:endColor="#5EC9B8" android:angle="315" />
+          </shape>
+          EOF
+          cat > app/src/main/res/drawable/ic_fg.xml <<'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="108dp" android:height="108dp"
+              android:viewportWidth="108" android:viewportHeight="108">
+              <path
+                  android:pathData="M34,74 L34,36 L54,58 L74,36 L74,74"
+                  android:strokeColor="#FFFFFFFF"
+                  android:strokeWidth="7"
+                  android:strokeLineCap="round"
+                  android:strokeLineJoin="round"
+                  android:fillColor="#00000000" />
+          </vector>
+          EOF
+          cat > app/src/main/res/mipmap-anydpi/ic_launcher.xml <<'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+              <background android:drawable="@drawable/ic_bg" />
+              <foreground android:drawable="@drawable/ic_fg" />
+          </adaptive-icon>
+          EOF
+          cat > app/src/main/res/layout/widget_large.xml <<'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+              android:id="@+id/root"
+              android:layout_width="match_parent"
+              android:layout_height="match_parent">
+              <ImageView
+                  android:id="@+id/bg"
+                  android:layout_width="match_parent"
+                  android:layout_height="match_parent"
+                  android:scaleType="fitXY"
+                  android:src="@drawable/bg_fill"
+                  android:tint="#D9151B45" />
+              <ImageView
+                  android:layout_width="match_parent"
+                  android:layout_height="match_parent"
+                  android:scaleType="fitXY"
+                  android:src="@drawable/bg_stroke" />
+              <LinearLayout
+                  android:layout_width="match_parent"
+                  android:layout_height="match_parent"
+                  android:orientation="vertical"
+                  android:padding="12dp">
+                  <LinearLayout
+                      android:layout_width="match_parent"
+                      android:layout_height="wrap_content"
+                      android:gravity="center_vertical">
+                      <TextView
+                          android:id="@+id/tvDay"
+                          android:layout_width="0dp"
+                          android:layout_height="wrap_content"
+                          android:layout_weight="1"
+                          android:singleLine="true"
+                          android:text="🎒 Понедельник"
+                          android:textColor="#FFFFFFFF"
+                          android:textSize="15sp"
+                          android:textStyle="bold" />
+                      <TextView
+                          android:id="@+id/tvCount"
+                          android:layout_width="wrap_content"
+                          android:layout_height="wrap_content"
+                          android:singleLine="true"
+                          android:text="5 ур. · до 12:50"
+                          android:textColor="#B3FFFFFF"
+                          android:textSize="11sp" />
+                  </LinearLayout>
+                  <LinearLayout
+                      android:layout_width="match_parent"
+                      android:layout_height="0dp"
+                      android:layout_weight="1"
+                      android:layout_marginTop="6dp"
+                      android:orientation="horizontal">
+                      <FrameLayout
+                          android:layout_width="0dp"
+                          android:layout_height="match_parent"
+                          android:layout_weight="1.15">
+                          <ImageView
+                              android:id="@+id/card"
+                              android:layout_width="match_parent"
+                              android:layout_height="match_parent"
+                              android:scaleType="fitXY"
+                              android:src="@drawable/card_fill"
+                              android:tint="#663A6FC8" />
+                          <LinearLayout
+                              android:layout_width="match_parent"
+                              android:layout_height="match_parent"
+                              android:gravity="center_vertical"
+                              android:orientation="vertical"
+                              android:padding="9dp">
+                              <TextView
+                                  android:id="@+id/tvLabel"
+                                  android:layout_width="wrap_content"
+                                  android:layout_height="wrap_content"
+                                  android:text="Первый урок"
+                                  android:textColor="#B3FFFFFF"
+                                  android:textSize="10sp" />
+                              <TextView
+                                  android:id="@+id/tvName"
+                                  android:layout_width="wrap_content"
+                                  android:layout_height="wrap_content"
+                                  android:ellipsize="end"
+                                  android:maxLines="2"
+                                  android:text="✍️ Русский язык"
+                                  android:textColor="#FFFFFFFF"
+                                  android:textSize="15sp"
+                                  android:textStyle="bold" />
+                              <TextView
+                                  android:id="@+id/tvWhen"
+                                  android:layout_width="wrap_content"
+                                  android:layout_height="wrap_content"
+                                  android:singleLine="true"
+                                  android:text="через 1 д 21 ч"
+                                  android:textColor="#FFFFFFFF"
+                                  android:textSize="12sp" />
+                              <TextView
+                                  android:id="@+id/tvSub"
+                                  android:layout_width="wrap_content"
+                                  android:layout_height="wrap_content"
+                                  android:singleLine="true"
+                                  android:text="в 08:00"
+                                  android:textColor="#B3FFFFFF"
+                                  android:textSize="10sp" />
+                          </LinearLayout>
+                      </FrameLayout>
+                      <LinearLayout
+                          android:layout_width="0dp"
+                          android:layout_height="match_parent"
+                          android:layout_weight="1"
+                          android:layout_marginStart="10dp"
+                          android:orientation="vertical">
+                          <TextView
+                              android:id="@+id/tvMore"
+                              android:layout_width="wrap_content"
+                              android:layout_height="wrap_content"
+                              android:text="Дальше"
+                              android:textColor="#B3FFFFFF"
+                              android:textSize="10sp" />
+                          <TextView
+                              android:id="@+id/tvN1"
+                              android:layout_width="match_parent"
+                              android:layout_height="wrap_content"
+                              android:layout_marginTop="4dp"
+                              android:ellipsize="end"
+                              android:singleLine="true"
+                              android:text="09:00  📖 Литература"
+                              android:textColor="#FFFFFFFF"
+                              android:textSize="12sp" />
+                          <TextView
+                              android:id="@+id/tvN2"
+                              android:layout_width="match_parent"
+                              android:layout_height="wrap_content"
+                              android:layout_marginTop="4dp"
+                              android:ellipsize="end"
+                              android:singleLine="true"
+                              android:text="10:00  🏛️ История"
+                              android:textColor="#FFFFFFFF"
+                              android:textSize="12sp" />
+                          <TextView
+                              android:id="@+id/tvN3"
+                              android:layout_width="match_parent"
+                              android:layout_height="wrap_content"
+                              android:layout_marginTop="4dp"
+                              android:ellipsize="end"
+                              android:singleLine="true"
+                              android:text="11:05  📐 Математика"
+                              android:textColor="#FFFFFFFF"
+                              android:textSize="12sp" />
+                      </LinearLayout>
+                  </LinearLayout>
+              </LinearLayout>
+          </FrameLayout>
+          EOF
+          cat > app/src/main/res/layout/widget_small.xml <<'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+              android:id="@+id/root"
+              android:layout_width="match_parent"
+              android:layout_height="match_parent">
+              <ImageView
+                  android:id="@+id/bg"
+                  android:layout_width="match_parent"
+                  android:layout_height="match_parent"
+                  android:scaleType="fitXY"
+                  android:src="@drawable/bg_fill"
+                  android:tint="#D9151B45" />
+              <ImageView
+                  android:layout_width="match_parent"
+                  android:layout_height="match_parent"
+                  android:scaleType="fitXY"
+                  android:src="@drawable/bg_stroke" />
+              <LinearLayout
+                  android:layout_width="match_parent"
+                  android:layout_height="match_parent"
+                  android:gravity="center_vertical"
+                  android:orientation="vertical"
+                  android:padding="12dp">
+                  <TextView
+                      android:id="@+id/tvLabel"
+                      android:layout_width="wrap_content"
+                      android:layout_height="wrap_content"
+                      android:text="Первый урок"
+                      android:textColor="#B3FFFFFF"
+                      android:textSize="10sp" />
+                  <TextView
+                      android:id="@+id/tvName"
+                      android:layout_width="wrap_content"
+                      android:layout_height="wrap_content"
+                      android:ellipsize="end"
+                      android:maxLines="2"
+                      android:text="✍️ Русский язык"
+                      android:textColor="#FFFFFFFF"
+                      android:textSize="16sp"
+                      android:textStyle="bold" />
+                  <TextView
+                      android:id="@+id/tvWhen"
+                      android:layout_width="wrap_content"
+                      android:layout_height="wrap_content"
+                      android:singleLine="true"
+                      android:text="через 1 д 21 ч"
+                      android:textColor="#FFFFFFFF"
+                      android:textSize="12sp" />
+              </LinearLayout>
+          </FrameLayout>
+          EOF
+          cat > app/src/main/assets/index.html <<'EOF'
+          <!DOCTYPE html>
+          <html lang="ru">
+          <head>
+          <meta charset="utf-8">
+          <title>Me</title>
+          <meta name="claude:search" content="Me — личный планировщик для учёбы и саморазвития: недельное расписание уроков с обратным отсчётом, задачи, трекер привычек со стриками, список видеоуроков и простая статистика. Светлая и тёмная темы, стеклянная карточка следующего урока. Данные хранятся в браузере.">
+          <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+          <style>
+          :root{--bg:#FAFAF7;--fg:#1C1C1E;--mut:#7d7d85;--card:#fff;--line:#ecebe6;--ac:#8B7FE8;--r:22px;
+          box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+          @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121214;--fg:#f2f2f4;--mut:#9a9aa3;--card:#1b1b1f;--line:#2a2a30;--ac:#9a8ff0}}
+          :root[data-theme="dark"]{--bg:#121214;--fg:#f2f2f4;--mut:#9a9aa3;--card:#1b1b1f;--line:#2a2a30;--ac:#9a8ff0}
+          *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+          html{scroll-padding-top:env(safe-area-inset-top,0px)}
+          body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.45 Manrope,Inter,system-ui,-apple-system,"Segoe UI",sans-serif;padding-bottom:84px}
+          main{max-width:520px;margin:0 auto;padding:18px 16px}
+          h1{font-size:30px;margin:6px 0 14px;letter-spacing:-.02em}
+          h2{font-size:17px;margin:22px 0 8px}
+          .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;margin:10px 0}
+          .hero{position:relative;overflow:hidden;border-radius:28px;padding:18px 20px;color:#fff;background:linear-gradient(135deg,var(--hc,#8B7FE8),#00000040);box-shadow:inset 0 0 0 1px rgba(255,255,255,.3),inset 0 8px 24px rgba(255,255,255,.12)}
+          .hero small{opacity:.85}.hero b{display:block;font-size:34px;line-height:1.1;margin:4px 0}
+          .wg{--w1:#2a3470;--w2:#0b0f2e;--wi:#3a6fc8;border-radius:28px;padding:16px;color:#fff;background:linear-gradient(180deg,var(--w1),var(--w2));box-shadow:inset 0 0 0 1px rgba(255,255,255,.14),0 10px 30px #0004;margin:4px 0}.wg[data-st=subject]{--w1:color-mix(in srgb,var(--hc) 70%,#000);--w2:color-mix(in srgb,var(--hc) 25%,#000);--wi:var(--hc)}.wg[data-st=sunset]{--w1:#6b2f6e;--w2:#1d1033;--wi:#e8734a}.wg[data-st=mint]{--w1:#0f5a56;--w2:#06191d;--wi:#5EC9B8}.wg-h{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;color:rgba(255,255,255,.65)}.wg-h b{font-size:19px;color:#fff}.wg-b{display:grid;grid-template-columns:1.1fr 1fr;gap:12px;margin-top:12px}.wg-b>*{min-width:0}.wg-m{border-radius:20px;padding:12px;background:color-mix(in srgb,var(--wi) 32%,transparent);border:1px solid color-mix(in srgb,var(--wi) 70%,transparent)}.wg-m small,.wg-s{display:block;color:rgba(255,255,255,.65);font-size:12px}.wg-m .nm{font-size:21px;font-weight:800;line-height:1.15;margin:6px 0;overflow-wrap:anywhere}.wg-m .nm span{font-size:30px;margin-right:6px;vertical-align:middle}.wg-i{display:flex;gap:8px;align-items:center;margin-top:9px}.wg-i>span{font-size:22px}.wg-i b{display:block;font-size:14px;line-height:1.2;overflow-wrap:anywhere}.wg-i i{font-style:normal;font-size:12px;color:rgba(255,255,255,.6)}.wo nav{display:none}.wo{padding-bottom:0}.wo main{padding:8px}.row{display:flex;align-items:center;gap:10px}.sp{flex:1}
+          .dot{width:10px;height:10px;border-radius:50%;flex:none;background:var(--c,var(--ac))}
+          .bar{width:5px;align-self:stretch;border-radius:3px;background:var(--c,var(--ac))}
+          .mut{color:var(--mut);font-size:14px}
+          .days{display:flex;gap:6px;overflow-x:auto;padding:4px 0}
+          .days button,.chip{border:1px solid var(--line);background:var(--card);color:var(--fg);border-radius:14px;padding:8px 12px;font:inherit;font-size:14px;cursor:pointer;flex:none}
+          .days button.on,.chip.on{background:var(--ac);border-color:var(--ac);color:#fff}
+          .btn{border:0;background:var(--ac);color:#fff;border-radius:16px;padding:12px 16px;font:inherit;font-weight:600;cursor:pointer}
+          .btn.ghost{background:transparent;color:var(--mut);padding:6px 10px}
+          input,select,textarea{width:100%;font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:11px 12px;margin:4px 0}
+          label{font-size:13px;color:var(--mut)}
+          nav{position:fixed;left:0;right:0;bottom:0;background:color-mix(in srgb,var(--card) 82%,transparent);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-top:1px solid var(--line);display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom,0px);z-index:5}
+          nav div{display:flex;width:100%;max-width:520px}
+          nav button{flex:1;border:0;background:none;color:var(--mut);padding:10px 0 8px;font:inherit;font-size:12px;cursor:pointer}
+          nav button span{display:block;font-size:20px}nav button.on{color:var(--ac);font-weight:700}
+          .sheet{position:fixed;inset:0;background:#0006;display:none;align-items:flex-end;z-index:9}
+          .sheet.show{display:flex}
+          .sheet>div{background:var(--card);width:100%;max-width:520px;margin:0 auto;border-radius:28px 28px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom,0px));max-height:90vh;overflow:auto;animation:up .22s cubic-bezier(.22,1,.36,1)}
+          @keyframes up{from{transform:translateY(30px);opacity:0}}
+          .sw{display:flex;gap:8px;margin:6px 0}.sw i{width:28px;height:28px;border-radius:50%;background:var(--c);cursor:pointer;border:3px solid transparent}.sw i.on{border-color:var(--fg)}
+          .col{display:flex;align-items:flex-end;gap:8px;height:110px}.col div{flex:1;text-align:center;font-size:12px;color:var(--mut)}.col em{display:block;background:var(--ac);border-radius:8px 8px 0 0;min-height:3px}
+          .del{border:0;background:none;color:var(--mut);font-size:18px;cursor:pointer}
+          a{color:var(--ac)}.done{text-decoration:line-through;opacity:.5}
+          .fab{position:fixed;right:18px;bottom:calc(84px + env(safe-area-inset-bottom,0px));width:56px;height:56px;border-radius:20px;font-size:28px;padding:0;box-shadow:0 8px 20px #0003;z-index:4}
+          </style>
+          </head>
+          <body>
+          <main id="app"></main>
+          <button class="btn fab" id="fab" aria-label="Добавить">+</button>
+          <div class="sheet" id="sheet"><div id="sheetBody"></div></div>
+          <nav><div id="nav"></div></nav>
+          <script>
+          const COLORS=['#8B7FE8','#5EC9B8','#F2A65A','#EF7B8E','#6FA8F5','#A7C957','#C084E0','#E8C547'];
+          const DAYS=['Пн','Вт','Ср','Чт','Пт','Сб','Вс'];
+          const CATS=['Книги','Спорт','Язык','Курсы','Привычки'];
+          const CATALOG=[
+           ['Программирование','CS50 от Гарварда','https://cs50.harvard.edu/x'],
+           ['Математика','Khan Academy','https://www.khanacademy.org/math'],
+           ['Математика','3Blue1Brown','https://www.youtube.com/@3blue1brown'],
+           ['Английский','BBC Learning English','https://www.bbc.co.uk/learningenglish'],
+           ['Продуктивность','Ali Abdaal','https://www.youtube.com/@aliabdaal'],
+           ['Курсы','Coursera (бесплатные курсы)','https://www.coursera.org/courses?query=free']
+          ];
+          let S={lessons:[],tasks:[],habits:[],videos:[],theme:'auto',wt:'night',tab:0,day:(new Date().getDay()+6)%7};
+          try{const _r=(window.AndroidBridge?AndroidBridge.load():localStorage.getItem('me-data'))||'';if(_r)S=Object.assign(S,JSON.parse(_r))}catch(e){}
+          let _last='';const save=()=>{try{const j=JSON.stringify(S);if(window.AndroidBridge){if(j!==_last){_last=j;AndroidBridge.save(j)}}else localStorage.setItem('me-data',j)}catch(e){}};
+          const $=id=>document.getElementById(id);
+          const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+          const uid=()=>Math.random().toString(36).slice(2,9);
+          const today=()=>new Date().toISOString().slice(0,10);
+          const mins=t=>{const[a,b]=t.split(':');return +a*60+ +b};
+          function applyTheme(){const r=document.documentElement;S.theme==='auto'?r.removeAttribute('data-theme'):r.setAttribute('data-theme',S.theme)}
+          function streak(h){let n=0,d=new Date();if(!h.log.includes(d.toISOString().slice(0,10)))d.setDate(d.getDate()-1);
+           while(h.log.includes(d.toISOString().slice(0,10))){n++;d.setDate(d.getDate()-1)}return n}
+          function nextLesson(){const now=new Date(),dn=(now.getDay()+6)%7,m=now.getHours()*60+now.getMinutes();
+           const l=S.lessons.filter(x=>x.days.includes(dn)&&mins(x.start)>m).sort((a,b)=>mins(a.start)-mins(b.start));
+           return l.length?{l:l[0],in:mins(l[0].start)-m,rest:l.slice(1,3)}:null}
+          function fmt(n){return n>=60?Math.floor(n/60)+' ч '+(n%60)+' мин':n+' мин'}
+
+          const DFULL=['Понедельник','Вторник','Среда','Четверг','Пятница','Суббота','Воскресенье'];const DEMO=[['Русский язык','08:00','08:45','✍️',0],['Русская литература','09:00','09:45','📖',3],['История','10:00','10:45','🏛️',2],['Математика','11:05','11:50','📐',4],['Английский язык','12:05','12:50','🌍',1]];function guessEmoji(n){n=(n||'').toLowerCase();const m=[[/русск\S*\s*яз/,'✍️'],[/литер|чтени/,'📖'],[/истор/,'🏛️'],[/матем|алгебр|геометр/,'📐'],[/англ|english|иностр|немецк|француз/,'🌍'],[/физик/,'⚛️'],[/хим/,'🧪'],[/биол/,'🌿'],[/географ/,'🗺️'],[/информ|програм/,'💻'],[/физкульт|физ-ра|физра|спорт/,'⚽'],[/музык/,'🎵'],[/рисов|изо|искусств/,'🎨'],[/обществ/,'👥']];for(const[r,e]of m)if(r.test(n))return e;return '📚'}function fmtLong(n){const d=Math.floor(n/1440),h=Math.floor(n%1440/60),m=n%60;return d?`${d} д ${h} ч`:h?`${h} ч ${m} мин`:`${m} мин`}function widgetData(){const now=new Date(),m=now.getHours()*60+now.getMinutes();for(let o=0;o<8;o++){const dt=new Date(now.getFullYear(),now.getMonth(),now.getDate()+o),dn=(dt.getDay()+6)%7;const all=S.lessons.filter(l=>l.days.includes(dn)).sort((a,b)=>mins(a.start)-mins(b.start));const list=o===0?all.filter(l=>mins(l.end)>m):all;if(!list.length)continue;const cur=list[0],st=mins(cur.start);const diff=Math.ceil((new Date(dt.getFullYear(),dt.getMonth(),dt.getDate(),Math.floor(st/60),st%60)-now)/60000);return {dn,all,cur,rest:list.slice(1,4),diff,first:cur===all[0],ongoing:diff<=0}}return null}function widget(){const w=widgetData();if(!w)return `<div class='wg' data-st='${S.wt}'><div class='wg-h'><b>🎒 Me</b></div><div style='margin:14px 0 4px;font-size:22px;font-weight:800'>Добавь первый урок</div><div class='wg-s'>Нажми «+» или загрузи пример</div><button class='btn' style='margin-top:12px' data-demo='1'>Загрузить пример расписания</button></div>`;const c=w.cur,last=w.all[w.all.length-1];const label=w.ongoing?'Сейчас идёт':(w.first?'Первый урок':'Следующий урок');const when=w.ongoing?`до ${c.end}`:`через ${fmtLong(w.diff)}`;const sub=(w.ongoing?'с ':'в ')+c.start+(c.room?' · '+esc(c.room):'');return `<div class='wg' data-st='${S.wt}' style='--hc:${c.color}'><div class='wg-h'><b>🎒 ${DFULL[w.dn]}</b><span>${w.all.length} ур. · до ${last.end}</span></div><div class='wg-b'><div class='wg-m'><small>${label}</small><div class='nm'><span>${c.emo||guessEmoji(c.name)}</span>${esc(c.name)}</div><div>${when}</div><small>${sub}</small></div><div><span class='wg-s'>Дальше</span>${w.rest.length?w.rest.map(r=>`<div class='wg-i'><span>${r.emo||guessEmoji(r.name)}</span><div><b>${esc(r.name)}</b><i>${r.start}</i></div></div>`).join(''):`<div class='wg-i'><div><b>Больше уроков нет</b><i>Свободный вечер ✨</i></div></div>`}</div></div></div>`}function hero(){return widget()}function oldHero(){const n=nextLesson();
+           if(n)return `<div class="hero" style="--hc:${n.l.color}"><small>Следующий урок</small><b>${esc(n.l.name)}</b>
+           <div>${n.l.start}–${n.l.end}${n.l.room?' · '+esc(n.l.room):''} · через ${fmt(n.in)}</div>
+           ${n.rest.map(r=>`<div class="row" style="margin-top:8px"><span class="dot" style="--c:#fff"></span><span>${esc(r.name)}</span><span class="sp"></span><span>${r.start}</span></div>`).join('')}</div>`;
+           const t=S.tasks.filter(x=>!x.done).length;
+           return `<div class="hero"><small>Сегодня уроков больше нет</small><b>Свободный день ✨</b><div>📋 Активных задач: ${t}</div></div>`}
+
+          function vSchedule(){
+           const ls=S.lessons.filter(l=>l.days.includes(S.day)).sort((a,b)=>mins(a.start)-mins(b.start));
+           return `<h1>Расписание</h1>${hero()}
+           <div class="days" style="margin-top:14px">${DAYS.map((d,i)=>`<button class="${i===S.day?'on':''}" data-day="${i}">${d}</button>`).join('')}</div>
+           ${ls.length?ls.map(l=>`<div class="card row" style="--c:${l.color}"><span class="bar"></span><div class="sp" data-edit="${l.id}" style="cursor:pointer"><b>${l.emo||guessEmoji(l.name)} ${esc(l.name)}</b><div class="mut">${l.start}–${l.end}${l.room?' · '+esc(l.room):''}</div>${l.note?`<div class="mut">${esc(l.note)}</div>`:''}</div><button class="del" data-dl="${l.id}" aria-label="Удалить">✕</button></div>`).join(''):'<div class="card mut">В этот день уроков нет. Нажми «+», чтобы добавить первый урок.</div>'}`}
+
+          function vSelf(){
+           const act=S.tasks.filter(t=>!t.done),dn=S.tasks.filter(t=>t.done),pr={high:'Высокий',med:'Средний',low:'Низкий'};
+           const tk=t=>`<div class="card row"><input type="checkbox" style="width:22px;height:22px;margin:0" data-tk="${t.id}" ${t.done?'checked':''}><div class="sp ${t.done?'done':''}"><b>${esc(t.title)}</b><div class="mut">${esc(t.cat)} · ${pr[t.pr]}${t.due?' · до '+t.due:''}${!t.done&&t.due&&t.due<today()?' · просрочено':''}</div></div><button class="del" data-dt="${t.id}" aria-label="Удалить">✕</button></div>`;
+           return `<h1>Саморазвитие</h1>
+           <div class="row"><h2 class="sp" style="margin:0">Задачи</h2><button class="btn" data-add="task">Новая</button></div>
+           ${act.map(tk).join('')||'<div class="card mut">Активных задач нет.</div>'}${dn.length?`<div class="mut" style="margin-top:12px">Выполнено</div>`+dn.map(tk).join(''):''}
+           <div class="row"><h2 class="sp">Привычки</h2><button class="btn" data-add="habit">Новая</button></div>
+           ${S.habits.map(h=>{const on=h.log.includes(today());return `<div class="card row"><button class="chip ${on?'on':''}" data-hb="${h.id}">${on?'Сделано':'Отметить'}</button><div class="sp"><b>${esc(h.name)}</b><div class="mut">🔥 ${streak(h)} дн. подряд</div></div><button class="del" data-dh="${h.id}" aria-label="Удалить">✕</button></div>`}).join('')||'<div class="card mut">Добавь привычку и отмечай её каждый день.</div>'}
+           <div class="row"><h2 class="sp">Видеоуроки</h2><button class="btn" data-add="video">Ссылка</button></div>
+           ${S.videos.map(v=>`<div class="card row"><input type="checkbox" style="width:22px;height:22px;margin:0" data-vs="${v.id}" ${v.seen?'checked':''}><div class="sp ${v.seen?'done':''}"><a href="${esc(v.url)}" target="_blank" rel="noopener">${esc(v.title||v.url)}</a><div class="mut">${esc(v.tag)}</div></div><button class="del" data-dv="${v.id}" aria-label="Удалить">✕</button></div>`).join('')}
+           <div class="mut" style="margin:14px 0 4px">Каталог бесплатных ресурсов</div>
+           ${CATALOG.map(c=>`<div class="card row"><div class="sp"><a href="${c[2]}" target="_blank" rel="noopener">${c[1]}</a><div class="mut">${c[0]}</div></div><button class="chip" data-cat="${CATALOG.indexOf(c)}">В мои</button></div>`).join('')}`}
+
+          function vStats(){
+           const tot=S.tasks.length,dn=S.tasks.filter(t=>t.done).length,p=tot?Math.round(dn/tot*100):0;
+           const best=Math.max(0,...S.habits.map(streak));
+           const cnt=DAYS.map((_,i)=>S.lessons.filter(l=>l.days.includes(i)).length),mx=Math.max(1,...cnt);
+           return `<h1>Прогресс</h1>
+           <div class="card"><div class="mut">Выполнено задач</div><b style="font-size:34px">${p}%</b><div class="mut">${dn} из ${tot}</div></div>
+           <div class="card"><div class="mut">Лучшая серия привычек</div><b style="font-size:34px">🔥 ${best}</b><div class="mut">дней подряд</div></div>
+           <div class="card"><div class="mut" style="margin-bottom:8px">Занятость по дням недели (уроков)</div><div class="col">${cnt.map((c,i)=>`<div><em style="height:${c/mx*80}px"></em>${c}<br>${DAYS[i]}</div>`).join('')}</div></div>`}
+
+          function vSet(){
+           return `<h1>Настройки</h1>
+           <div class="card"><b>Тема</b><div class="days">${[['auto','Системная'],['light','Светлая'],['dark','Тёмная']].map(t=>`<button class="${S.theme===t[0]?'on':''}" data-th="${t[0]}">${t[1]}</button>`).join('')}</div></div>
+           <div class='card'><b>Стиль виджета</b><div class='days'>${[['night','Ночь'],['subject','По предмету'],['sunset','Закат'],['mint','Мята']].map(t=>`<button class='${S.wt===t[0]?'on':''}' data-ws='${t[0]}'>${t[1]}</button>`).join('')}</div><div class='mut'>Чтобы показать только виджет, добавь #widget в конец адреса страницы.</div></div><div class="card"><b>Резервная копия</b><div class="mut">Скопируй текст и сохрани его в заметках. Чтобы восстановить, вставь текст ниже.</div>
+           <textarea id="bk" rows="5"></textarea><div class="row"><button class="btn" id="exp">Показать данные</button><button class="btn" id="imp">Загрузить</button></div><div class="mut" id="msg"></div></div>
+           <div class="card"><b>Меня зовут Me</b><div class="mut">Твоё расписание. Твоё развитие. Ты.</div></div>`}
+
+          const VIEWS=[vSchedule,vSelf,vStats,vSet];
+          const NAV=[['🗓','Расписание'],['🌱','Развитие'],['📊','Прогресс'],['⚙️','Настройки']];
+          function render(){
+           const wo=location.hash==='#widget';document.body.classList.toggle('wo',wo);$('app').innerHTML=wo?widget():VIEWS[S.tab]();
+           $('nav').innerHTML=NAV.map((n,i)=>`<button class="${i===S.tab?'on':''}" data-tab="${i}"><span>${n[0]}</span>${n[1]}</button>`).join('');
+           $('fab').style.display=S.tab===0&&!wo?'block':'none';
+           save()}
+
+          function open(html){$('sheetBody').innerHTML=html;$('sheet').classList.add('show')}
+          function close(){$('sheet').classList.remove('show')}
+          let selColor=COLORS[0],selDays=[];
+          function lessonForm(id){
+           const l=S.lessons.find(x=>x.id===id)||{name:'',start:'09:00',end:'09:45',room:'',note:'',color:COLORS[0],days:[S.day]};
+           selColor=l.color;selDays=[...l.days];
+           open(`<h2 style="margin-top:0">${id?'Урок':'Новый урок'}</h2>
+           <label>Предмет</label><input id="f-name" value="${esc(l.name)}">
+           <div class="row"><div class="sp"><label>Начало</label><input id="f-s" type="time" value="${l.start}"></div><div class="sp"><label>Конец</label><input id="f-e" type="time" value="${l.end}"></div></div>
+           <label>Аудитория или преподаватель</label><input id="f-room" value="${esc(l.room)}"><label>Значок (эмодзи)</label><input id='f-emo' value='${esc(l.emo||'')}' placeholder='Оставь пустым, подберём сам'>
+           <label>Цвет</label><div class="sw" id="sw">${COLORS.map(c=>`<i style="--c:${c}" data-c="${c}" class="${c===l.color?'on':''}"></i>`).join('')}</div>
+           <label>Дни недели</label><div class="days" id="dw">${DAYS.map((d,i)=>`<button type="button" class="${selDays.includes(i)?'on':''}" data-d="${i}">${d}</button>`).join('')}</div>
+           <label>Заметка</label><input id="f-note" value="${esc(l.note)}">
+           <div class="row" style="margin-top:12px"><button class="btn ghost" data-close>Отмена</button><span class="sp"></span><button class="btn" id="save-l" data-id="${id||''}">Сохранить</button></div>`)}
+          function simpleForm(kind){
+           const f={
+           task:`<h2 style="margin-top:0">Новая задача</h2><label>Название</label><input id="f-t"><label>Категория</label><select id="f-c">${CATS.map(c=>`<option>${c}</option>`).join('')}</select><label>Приоритет</label><select id="f-p"><option value="low">Низкий</option><option value="med" selected>Средний</option><option value="high">Высокий</option></select><label>Дедлайн</label><input id="f-d" type="date">`,
+           habit:`<h2 style="margin-top:0">Новая привычка</h2><label>Название</label><input id="f-t">`,
+           video:`<h2 style="margin-top:0">Ссылка на видеоурок</h2><label>Название</label><input id="f-t"><label>Ссылка</label><input id="f-u" type="url" placeholder="https://"><label>Тема</label><input id="f-g" placeholder="Английский">`};
+           open(f[kind]+`<div class="row" style="margin-top:12px"><button class="btn ghost" data-close>Отмена</button><span class="sp"></span><button class="btn" data-save="${kind}">Сохранить</button></div>`)}
+
+          document.addEventListener('click',e=>{
+           const t=e.target.closest('button,i,[data-edit],input[type=checkbox]');if(!t)return;const d=t.dataset;
+           if(d.tab!==undefined){S.tab=+d.tab;render();return}
+           if(d.day!==undefined){S.day=+d.day;render();return}
+           if(d.edit){lessonForm(d.edit);return}
+           if(d.dl){S.lessons=S.lessons.filter(x=>x.id!==d.dl);render();return}
+           if(t.id==='fab'){lessonForm();return}
+           if('close' in d){close();return}
+           if(d.c){selColor=d.c;document.querySelectorAll('#sw i').forEach(i=>i.classList.toggle('on',i.dataset.c===selColor));return}
+           if(d.d!==undefined){const n=+d.d;selDays=selDays.includes(n)?selDays.filter(x=>x!==n):[...selDays,n];t.classList.toggle('on');return}
+           if(t.id==='save-l'){const name=$('f-name').value.trim();if(!name||!selDays.length){$('f-name').focus();return}
+            const o={id:d.id||uid(),name,start:$('f-s').value,end:$('f-e').value,room:$('f-room').value.trim(),emo:$('f-emo').value.trim()||guessEmoji(name),note:$('f-note').value.trim(),color:selColor,days:selDays};
+            const i=S.lessons.findIndex(x=>x.id===o.id);i>-1?S.lessons[i]=o:S.lessons.push(o);close();render();return}
+           if(d.add){simpleForm(d.add);return}
+           if(d.save){const v=id=>$(id)?$(id).value.trim():'';
+            if(!v('f-t')&&!v('f-u'))return;
+            if(d.save==='task')S.tasks.push({id:uid(),title:v('f-t'),cat:v('f-c'),pr:v('f-p'),due:v('f-d'),done:false});
+            if(d.save==='habit')S.habits.push({id:uid(),name:v('f-t'),log:[]});
+            if(d.save==='video')S.videos.push({id:uid(),title:v('f-t'),url:v('f-u'),tag:v('f-g'),seen:false});
+            close();render();return}
+           if(d.tk){const x=S.tasks.find(a=>a.id===d.tk);x.done=!x.done;render();return}
+           if(d.dt){S.tasks=S.tasks.filter(a=>a.id!==d.dt);render();return}
+           if(d.hb){const h=S.habits.find(a=>a.id===d.hb),k=today();h.log=h.log.includes(k)?h.log.filter(x=>x!==k):[...h.log,k];if(navigator.vibrate)navigator.vibrate(15);render();return}
+           if(d.dh){S.habits=S.habits.filter(a=>a.id!==d.dh);render();return}
+           if(d.vs){const v=S.videos.find(a=>a.id===d.vs);v.seen=!v.seen;render();return}
+           if(d.dv){S.videos=S.videos.filter(a=>a.id!==d.dv);render();return}
+           if(d.cat){const c=CATALOG[+d.cat];S.videos.push({id:uid(),title:c[1],url:c[2],tag:c[0],seen:false});render();return}
+           if(d.ws){S.wt=d.ws;render();return}if(d.demo){S.lessons=DEMO.map((x,i)=>({id:uid(),name:x[0],start:x[1],end:x[2],room:'',note:'',emo:x[3],color:COLORS[x[4]],days:[0,1,2,3,4]}));render();return}if(d.th){S.theme=d.th;applyTheme();render();return}
+           if(t.id==='exp'){$('bk').value=JSON.stringify({lessons:S.lessons,tasks:S.tasks,habits:S.habits,videos:S.videos});$('bk').select();$('msg').textContent='Скопируй этот текст и сохрани.';return}
+           if(t.id==='imp'){try{const j=JSON.parse($('bk').value);['lessons','tasks','habits','videos'].forEach(k=>{if(Array.isArray(j[k]))S[k]=j[k]});render();$('msg')&&0}catch(x){$('msg').textContent='Не удалось прочитать данные. Проверь, что текст вставлен целиком.'}return}
+          });
+          $('sheet').addEventListener('click',e=>{if(e.target.id==='sheet')close()});
+          applyTheme();render();
+          addEventListener('hashchange',render);setInterval(()=>{if(S.tab===0&&!$('sheet').classList.contains('show'))render()},30000);
+          </script>
+          </body>
+          </html>
+          EOF
+          cat > app/src/main/kotlin/com/me/study/Store.kt <<'EOF'
+          package com.me.study
+
+          import android.content.Context
+          import android.graphics.Color
+          import org.json.JSONObject
+          import java.util.Calendar
+
+          data class Lesson(val id: String, val name: String, val start: String, val end: String, val room: String, val emo: String, val color: Int, val days: List<Int>)
+
+          class Next(val dn: Int, val all: List<Lesson>, val cur: Lesson, val rest: List<Lesson>, val diff: Int, val first: Boolean, val ongoing: Boolean)
+
+          object Store {
+              val DFULL = arrayOf("Понедельник", "Вторник", "Среда", "Четверг", "Пятница", "Суббота", "Воскресенье")
+
+              private fun p(c: Context) = c.getSharedPreferences("me", Context.MODE_PRIVATE)
+
+              // Всё состояние хранит HTML-приложение; здесь лежит его копия (JSON) для виджета
+              fun raw(c: Context): String = p(c).getString("state", "") ?: ""
+
+              fun saveRaw(c: Context, json: String) {
+                  p(c).edit().putString("state", json).apply()
+                  LessonWidget.refresh(c)
+              }
+
+              fun style(c: Context): String = try {
+                  JSONObject(raw(c)).optString("wt", "night")
+              } catch (e: Exception) {
+                  "night"
+              }
+
+              fun load(c: Context): List<Lesson> {
+                  val out = ArrayList<Lesson>()
+                  try {
+                      val a = JSONObject(raw(c)).optJSONArray("lessons") ?: return out
+                      for (k in 0 until a.length()) {
+                          val o = a.getJSONObject(k)
+                          val d = o.getJSONArray("days")
+                          val days = ArrayList<Int>()
+                          for (j in 0 until d.length()) days.add(d.getInt(j))
+                          val col = try {
+                              Color.parseColor(o.optString("color", "#8B7FE8"))
+                          } catch (e: Exception) {
+                              0xFF8B7FE8.toInt()
+                          }
+                          out.add(Lesson(o.optString("id"), o.getString("name"), o.getString("start"), o.getString("end"), o.optString("room"), o.optString("emo"), col, days))
+                      }
+                  } catch (e: Exception) {
+                  }
+                  return out
+              }
+
+              fun mins(t: String): Int {
+                  val x = t.split(":")
+                  return x[0].trim().toInt() * 60 + x[1].trim().toInt()
+              }
+
+              fun guess(n: String): String {
+                  val s = n.lowercase()
+                  val m = listOf(
+                      """русск\S*\s*яз""" to "✍️", """литер|чтени""" to "📖", """истор""" to "🏛️",
+                      """матем|алгебр|геометр""" to "📐", """англ|english|иностр|немецк|француз""" to "🌍",
+                      """физик""" to "⚛️", """хим""" to "🧪", """биол""" to "🌿", """географ""" to "🗺️",
+                      """информ|програм""" to "💻", """физкульт|физ-ра|физра|спорт""" to "⚽",
+                      """музык""" to "🎵", """рисов|изо|искусств""" to "🎨", """обществ""" to "👥"
+                  )
+                  for ((r, e) in m) if (Regex(r).containsMatchIn(s)) return e
+                  return "📚"
+              }
+
+              fun emo(l: Lesson): String = l.emo.ifEmpty { guess(l.name) }
+
+              fun fmtLong(n: Int): String {
+                  val d = n / 1440
+                  val h = n % 1440 / 60
+                  val m = n % 60
+                  return if (d > 0) "$d д $h ч" else if (h > 0) "$h ч $m мин" else "$m мин"
+              }
+
+              // Ближайший урок: сегодня (ещё не закончился) или в ближайший день с уроками
+              fun next(ls: List<Lesson>): Next? {
+                  val now = Calendar.getInstance()
+                  val m = now.get(Calendar.HOUR_OF_DAY) * 60 + now.get(Calendar.MINUTE)
+                  for (o in 0..7) {
+                      val d = now.clone() as Calendar
+                      d.add(Calendar.DAY_OF_YEAR, o)
+                      val dn = (d.get(Calendar.DAY_OF_WEEK) + 5) % 7
+                      val all = ls.filter { dn in it.days }.sortedBy { mins(it.start) }
+                      val list = if (o == 0) all.filter { mins(it.end) > m } else all
+                      if (list.isEmpty()) continue
+                      val cur = list[0]
+                      val st = mins(cur.start)
+                      d.set(Calendar.HOUR_OF_DAY, st / 60)
+                      d.set(Calendar.MINUTE, st % 60)
+                      d.set(Calendar.SECOND, 0)
+                      val diff = Math.ceil((d.timeInMillis - now.timeInMillis) / 60000.0).toInt()
+                      return Next(dn, all, cur, list.drop(1).take(3), diff, cur == all[0], diff <= 0)
+                  }
+                  return null
+              }
+
+              // Цвета виджета: (фон, карточка) с прозрачностью для эффекта стекла
+              fun colors(c: Context, lc: Int?): Pair<Int, Int> {
+                  val base: Pair<Int, Int> = when (style(c)) {
+                      "sunset" -> 0xFFE8734A.toInt() to 0xFF2A1238.toInt()
+                      "mint" -> 0xFF5EC9B8.toInt() to 0xFF082A2A.toInt()
+                      "subject" -> {
+                          val x = lc ?: 0xFF8B7FE8.toInt()
+                          x to Color.rgb((Color.red(x) * 0.3).toInt(), (Color.green(x) * 0.3).toInt(), (Color.blue(x) * 0.3).toInt())
+                      }
+                      else -> 0xFF3A6FC8.toInt() to 0xFF151B45.toInt()
+                  }
+                  val card = (base.first and 0x00FFFFFF) or 0x66000000
+                  val bg = (base.second and 0x00FFFFFF) or 0xD9000000.toInt()
+                  return bg to card
+              }
+          }
+          EOF
+          cat > app/src/main/kotlin/com/me/study/LessonWidget.kt <<'EOF'
+          package com.me.study
+
+          import android.app.AlarmManager
+          import android.app.PendingIntent
+          import android.appwidget.AppWidgetManager
+          import android.appwidget.AppWidgetProvider
+          import android.content.ComponentName
+          import android.content.Context
+          import android.content.Intent
+          import android.content.res.ColorStateList
+          import android.text.SpannableStringBuilder
+          import android.text.style.ForegroundColorSpan
+          import android.util.SizeF
+          import android.widget.RemoteViews
+
+          class LessonWidget : AppWidgetProvider() {
+              override fun onUpdate(c: Context, m: AppWidgetManager, ids: IntArray) {
+                  schedule(c)
+                  ids.forEach { m.updateAppWidget(it, build(c)) }
+              }
+
+              override fun onEnabled(c: Context) { schedule(c) }
+
+              override fun onDisabled(c: Context) {
+                  c.getSystemService(AlarmManager::class.java).cancel(tick(c))
+              }
+
+              override fun onReceive(c: Context, i: Intent) {
+                  super.onReceive(c, i)
+                  if (i.action == TICK) refresh(c)
+              }
+
+              companion object {
+                  const val TICK = "com.me.study.TICK"
+
+                  private fun tick(c: Context) = PendingIntent.getBroadcast(
+                      c, 1, Intent(c, LessonWidget::class.java).setAction(TICK),
+                      PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                  )
+
+                  // Обновление каждые 15 минут, даже если приложение закрыто
+                  private fun schedule(c: Context) {
+                      c.getSystemService(AlarmManager::class.java)
+                          .setInexactRepeating(AlarmManager.RTC, System.currentTimeMillis() + 900000L, 900000L, tick(c))
+                  }
+
+                  fun refresh(c: Context) {
+                      val m = AppWidgetManager.getInstance(c)
+                      m.getAppWidgetIds(ComponentName(c, LessonWidget::class.java)).forEach { m.updateAppWidget(it, build(c)) }
+                  }
+
+                  private fun line(r: Lesson): CharSequence {
+                      val s = SpannableStringBuilder(r.start + "  " + Store.emo(r) + " " + r.name)
+                      s.setSpan(ForegroundColorSpan(0x99FFFFFF.toInt()), 0, 5, 0)
+                      return s
+                  }
+
+                  private fun build(c: Context): RemoteViews {
+                      val n = Store.next(Store.load(c))
+                      val (bg, card) = Store.colors(c, n?.cur?.color)
+                      val open = PendingIntent.getActivity(
+                          c, 0, Intent(c, MainActivity::class.java),
+                          PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                      )
+                      val big = RemoteViews(c.packageName, R.layout.widget_large)
+                      val small = RemoteViews(c.packageName, R.layout.widget_small)
+                      for (v in listOf(big, small)) {
+                          v.setColorStateList(R.id.bg, "setImageTintList", ColorStateList.valueOf(bg))
+                          v.setOnClickPendingIntent(R.id.root, open)
+                      }
+                      big.setColorStateList(R.id.card, "setImageTintList", ColorStateList.valueOf(card))
+                      val ids = intArrayOf(R.id.tvN1, R.id.tvN2, R.id.tvN3)
+                      if (n == null) {
+                          big.setTextViewText(R.id.tvDay, "🎒 Me")
+                          big.setTextViewText(R.id.tvCount, "")
+                          big.setTextViewText(R.id.tvLabel, "Расписание")
+                          big.setTextViewText(R.id.tvName, "Добавь первый урок")
+                          big.setTextViewText(R.id.tvWhen, "Открой приложение")
+                          big.setTextViewText(R.id.tvSub, "")
+                          ids.forEach { big.setTextViewText(it, "") }
+                          small.setTextViewText(R.id.tvLabel, "Me")
+                          small.setTextViewText(R.id.tvName, "Добавь первый урок")
+                          small.setTextViewText(R.id.tvWhen, "Открой приложение")
+                      } else {
+                          val cur = n.cur
+                          val label = if (n.ongoing) "Сейчас идёт" else if (n.first) "Первый урок" else "Следующий урок"
+                          val whenT = if (n.ongoing) "до " + cur.end else "через " + Store.fmtLong(n.diff)
+                          val name = Store.emo(cur) + " " + cur.name
+                          big.setTextViewText(R.id.tvDay, "🎒 " + Store.DFULL[n.dn])
+                          big.setTextViewText(R.id.tvCount, n.all.size.toString() + " ур. · до " + n.all.last().end)
+                          big.setTextViewText(R.id.tvLabel, label)
+                          big.setTextViewText(R.id.tvName, name)
+                          big.setTextViewText(R.id.tvWhen, whenT)
+                          big.setTextViewText(R.id.tvSub, (if (n.ongoing) "с " else "в ") + cur.start)
+                          ids.forEachIndexed { i, id ->
+                              big.setTextViewText(id, if (i < n.rest.size) line(n.rest[i]) else if (i == 0) "Больше уроков нет ✨" else "")
+                          }
+                          small.setTextViewText(R.id.tvLabel, label)
+                          small.setTextViewText(R.id.tvName, name)
+                          small.setTextViewText(R.id.tvWhen, whenT)
+                      }
+                      return RemoteViews(mapOf(SizeF(110f, 110f) to small, SizeF(250f, 110f) to big))
+                  }
+              }
+          }
+          EOF
+          cat > app/src/main/kotlin/com/me/study/MainActivity.kt <<'EOF'
+          package com.me.study
+
+          import android.app.Activity
+          import android.content.Context
+          import android.content.Intent
+          import android.content.res.Configuration
+          import android.os.Bundle
+          import android.view.WindowInsets
+          import android.webkit.JavascriptInterface
+          import android.webkit.WebResourceRequest
+          import android.webkit.WebView
+          import android.webkit.WebViewClient
+          import android.widget.FrameLayout
+
+          // Мост между HTML-страницей и Android: страница сохраняет данные сюда, а виджет их читает
+          class Bridge(private val c: Context) {
+              @JavascriptInterface
+              fun load(): String = Store.raw(c)
+
+              @JavascriptInterface
+              fun save(json: String) {
+                  Store.saveRaw(c, json)
+              }
+          }
+
+          class MainActivity : Activity() {
+              private lateinit var web: WebView
+
+              override fun onCreate(b: Bundle?) {
+                  super.onCreate(b)
+                  actionBar?.hide()
+                  val dark = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+                  val bgc = if (dark) 0xFF121214.toInt() else 0xFFFAFAF7.toInt()
+                  web = WebView(this).apply {
+                      setBackgroundColor(bgc)
+                      settings.javaScriptEnabled = true
+                      settings.domStorageEnabled = true
+                      addJavascriptInterface(Bridge(applicationContext), "AndroidBridge")
+                      webViewClient = object : WebViewClient() {
+                          override fun shouldOverrideUrlLoading(v: WebView, r: WebResourceRequest): Boolean {
+                              if (r.url.host == "appassets.local") return false
+                              try {
+                                  startActivity(Intent(Intent.ACTION_VIEW, r.url))
+                              } catch (e: Exception) {
+                              }
+                              return true
+                          }
+                      }
+                  }
+                  val frame = FrameLayout(this).apply {
+                      setBackgroundColor(bgc)
+                      addView(web)
+                      setOnApplyWindowInsetsListener { v, i ->
+                          val s = i.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.ime())
+                          v.setPadding(0, s.top, 0, s.bottom)
+                          i
+                      }
+                  }
+                  setContentView(frame)
+                  val html = assets.open("index.html").bufferedReader().use { it.readText() }
+                  web.loadDataWithBaseURL("https://appassets.local/", html, "text/html", "utf-8", null)
+              }
+
+              // Кнопка «Назад»: сначала закрывает открытое окно добавления, потом выходит
+              override fun onBackPressed() {
+                  web.evaluateJavascript("(function(){var s=document.getElementById('sheet');if(s&&s.classList.contains('show')){s.classList.remove('show');return 1}return 0})()") { r ->
+                      if (r != "1") finish()
+                  }
+              }
+          }
+          EOF
+      - name: Build debug APK
+        run: gradle assembleDebug --no-daemon --stacktrace
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "v${{ github.run_number }}" app/build/outputs/apk/debug/app-debug.apk --title "Me v${{ github.run_number }}" --notes "APK для установки на Android"
